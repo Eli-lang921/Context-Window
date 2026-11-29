@@ -1,0 +1,560 @@
+{
+ "courses": [
+  {
+   "slug": "ai-capabilities-and-limitations",
+   "title": "AI capabilities and limitations",
+   "url": "https://academy.claude.com/courses/ai-capabilities-and-limitations",
+   "fetchedAt": "2026-11-29",
+   "lessons": [
+    {
+     "slug": "intro-to-ai-capabilities-and-limitations",
+     "title": "Intro to AI Capabilities and Limitations",
+     "hash": "500a58def73e724c",
+     "chars": 6137
+    },
+    {
+     "slug": "what-we-mean-by-ai",
+     "title": "What We Mean by AI",
+     "hash": "179a5517d4607b5c",
+     "chars": 5752
+    },
+    {
+     "slug": "how-ai-gets-its-character",
+     "title": "How AI Gets Its Character",
+     "hash": "9ffc347d5b345ffd",
+     "chars": 6936
+    },
+    {
+     "slug": "next-token-prediction",
+     "title": "Next Token Prediction",
+     "hash": "b0c1ac2bbee8f33c",
+     "chars": 7667
+    },
+    {
+     "slug": "knowledge",
+     "title": "Knowledge",
+     "hash": "678f4609c1c039f3",
+     "chars": 9360
+    },
+    {
+     "slug": "working-memory",
+     "title": "Working Memory",
+     "hash": "12de97be146eac66",
+     "chars": 8962
+    },
+    {
+     "slug": "try-it-out-q7hdjm9twcbt",
+     "title": "Try It Out: Working Memory",
+     "hash": "787ac8216b7b9904",
+     "chars": 3056
+    },
+    {
+     "slug": "steerability",
+     "title": "Steerability",
+     "hash": "620fc0ba42c5db1d",
+     "chars": 8445
+    },
+    {
+     "slug": "when-properties-collide",
+     "title": "When Properties Collide",
+     "hash": "a39b28329f709b80",
+     "chars": 5439
+    },
+    {
+     "slug": "next-steps",
+     "title": "Next Steps",
+     "hash": "a2f201b273f2712f",
+     "chars": 6042
+    }
+   ]
+  },
+  {
+   "slug": "ai-fluency-for-small-businesses",
+   "title": "AI Fluency for small businesses",
+   "url": "https://academy.claude.com/courses/ai-fluency-for-small-businesses",
+   "fetchedAt": "2026-11-29",
+   "lessons": [
+    {
+     "slug": "ai-fluency-for-small-businesses",
+     "title": "AI Fluency for small businesses",
+     "hash": "e0ffc307cfac26c9",
+     "chars": 6673
+    },
+    {
+     "slug": "the-4d-framework",
+     "title": "The 4D Framework",
+     "hash": "2a521fef555039c3",
+     "chars": 9211
+    },
+    {
+     "slug": "ai-capabilities-and-limits",
+     "title": "AI capabilities and limitations",
+     "hash": "2591646e5747c4eb",
+     "chars": 16055
+    },
+    {
+     "slug": "researching-with-ai",
+     "title": "Refining with AI",
+     "hash": "4c9ba9055c711308",
+     "chars": 9683
+    },
+    {
+     "slug": "using-data-with-ai",
+     "title": "Transparent AI use",
+     "hash": "c8c213e0e7ec7cbf",
+     "chars": 9858
+    },
+    {
+     "slug": "tying-it-all-together",
+     "title": "Tying it all together",
+     "hash": "bb81e8220ff1c643",
+     "chars": 12392
+    },
+    {
+     "slug": "human-in-the-loop",
+     "title": "Human in the loop",
+     "hash": "bc8e30cd9a3650f5",
+     "chars": 6962
+    },
+    {
+     "slug": "closure-and-looking-forward",
+     "title": "Closure and looking forward",
+     "hash": "a5c5b2425c46ab9b",
+     "chars": 7536
+    }
+   ]
+  },
+  {
+   "slug": "ai-fluency-framework-foundations",
+   "title": "AI Fluency: Framework and foundations",
+   "url": "https://academy.claude.com/courses/ai-fluency-framework-foundations",
+   "fetchedAt": "2026-11-29",
+   "lessons": [
+    {
+     "slug": "introduction-to-ai-fluency",
+     "title": "Introduction to AI Fluency",
+     "hash": "254ba8692a8bfc3b",
+     "chars": 6702
+    },
+    {
+     "slug": "why-do-we-need-ai-fluency",
+     "title": "Why do we need AI Fluency?",
+     "hash": "e371912e5ae34327",
+     "chars": 6010
+    },
+    {
+     "slug": "the-4d-framework",
+     "title": "The 4D Framework",
+     "hash": "59d1b93f525013b1",
+     "chars": 8388
+    },
+    {
+     "slug": "generative-ai-fundamentals",
+     "title": "Generative AI fundamentals",
+     "hash": "d7d5f3e453f4d8ed",
+     "chars": 6511
+    },
+    {
+     "slug": "capabilities-limitations",
+     "title": "Capabilities & limitations",
+     "hash": "5e5802a01bd87975",
+     "chars": 8976
+    },
+    {
+     "slug": "a-closer-look-at-delegation",
+     "title": "A closer look at Delegation",
+     "hash": "473b9c6642292ca6",
+     "chars": 8061
+    },
+    {
+     "slug": "project-planning-and-delegation",
+     "title": "Project planning and Delegation",
+     "hash": "37a624e85d3c9749",
+     "chars": 3599
+    },
+    {
+     "slug": "a-closer-look-at-description",
+     "title": "A closer look at Description",
+     "hash": "c8ac6fe7135fdecb",
+     "chars": 6650
+    },
+    {
+     "slug": "effective-prompting-techniques",
+     "title": "Effective prompting techniques",
+     "hash": "4256b2333b85556e",
+     "chars": 15384
+    },
+    {
+     "slug": "a-closer-look-at-discernment",
+     "title": "A closer look at Discernment",
+     "hash": "e5e8a7952ac154fb",
+     "chars": 9727
+    },
+    {
+     "slug": "the-description-discernment-loop",
+     "title": "The Description-Discernment loop",
+     "hash": "4b9c061328b5fff1",
+     "chars": 3275
+    },
+    {
+     "slug": "a-closer-look-at-diligence",
+     "title": "A closer look at Diligence",
+     "hash": "0d6f6fb2a6f4208c",
+     "chars": 10559
+    },
+    {
+     "slug": "conclusion",
+     "title": "Conclusion",
+     "hash": "98d4a431d88b1ac5",
+     "chars": 8692
+    },
+    {
+     "slug": "additional-activities",
+     "title": "Additional activities",
+     "hash": "5d240d3ba678b09a",
+     "chars": 6244
+    }
+   ]
+  },
+  {
+   "slug": "building-effective-human-agent-teams",
+   "title": "Building effective human-agent teams (beta)",
+   "url": "https://academy.claude.com/courses/building-effective-human-agent-teams",
+   "fetchedAt": "2026-11-29",
+   "lessons": [
+    {
+     "slug": "why-multiplayer-ai-matters",
+     "title": "Why multiplayer AI matters",
+     "hash": "14918da8b594131f",
+     "chars": 2241
+    },
+    {
+     "slug": "how-multiplayer-agents-differ",
+     "title": "How is a multiplayer agent different from traditional AI tools?",
+     "hash": "8d55cb6b7e73036d",
+     "chars": 2198
+    },
+    {
+     "slug": "what-a-strong-team-looks-like",
+     "title": "What a strong human-agent team looks like",
+     "hash": "8d32968ecbe152eb",
+     "chars": 2234
+    },
+    {
+     "slug": "organizational-checklist",
+     "title": "Organizational checklist",
+     "hash": "9a4d66f775fd3007",
+     "chars": 1714
+    },
+    {
+     "slug": "practical-ways-to-get-started",
+     "title": "Some practical ways to get started",
+     "hash": "4b1baa6395f61e75",
+     "chars": 3508
+    }
+   ]
+  },
+  {
+   "slug": "claude-101",
+   "title": "Claude 101",
+   "url": "https://academy.claude.com/courses/claude-101",
+   "fetchedAt": "2026-11-29",
+   "lessons": [
+    {
+     "slug": "what-is-claude",
+     "title": "What is Claude?",
+     "hash": "9838ed8b095ba4a2",
+     "chars": 6743
+    },
+    {
+     "slug": "your-first-conversation-with-claude",
+     "title": "Your first conversation with Claude",
+     "hash": "859e44c6b130fc39",
+     "chars": 13823
+    },
+    {
+     "slug": "getting-better-results",
+     "title": "Getting better results",
+     "hash": "6f6e37fd90f94727",
+     "chars": 14193
+    },
+    {
+     "slug": "claude-desktop-app-chat-cowork-code",
+     "title": "How you'll work with Claude on your desktop",
+     "hash": "a63aa7743fb2b572",
+     "chars": 11572
+    },
+    {
+     "slug": "introduction-to-projects",
+     "title": "Introduction to projects",
+     "hash": "025fb0ce6e726283",
+     "chars": 17325
+    },
+    {
+     "slug": "creating-with-artifacts",
+     "title": "Creating with artifacts",
+     "hash": "6ba8dfc1d19869d4",
+     "chars": 8038
+    },
+    {
+     "slug": "working-with-skills",
+     "title": "Working with skills",
+     "hash": "1b06c2bb6b4ba640",
+     "chars": 9305
+    },
+    {
+     "slug": "connecting-your-tools",
+     "title": "Connecting your tools",
+     "hash": "69066ff4ec40da6f",
+     "chars": 6975
+    },
+    {
+     "slug": "enterprise-search",
+     "title": "Enterprise search",
+     "hash": "e2609fa99becf9a2",
+     "chars": 4913
+    },
+    {
+     "slug": "research-mode-for-deep-dives",
+     "title": "Research for deep dives",
+     "hash": "7c287899d21d3df7",
+     "chars": 7930
+    },
+    {
+     "slug": "claude-in-action-use-cases-by-role",
+     "title": "Claude in action: use-cases by role",
+     "hash": "c9e59dae133f8405",
+     "chars": 3035
+    },
+    {
+     "slug": "other-ways-to-work-with-claude",
+     "title": "Other ways to work with Claude",
+     "hash": "ffb2ba4f137ad674",
+     "chars": 17077
+    },
+    {
+     "slug": "what-s-next",
+     "title": "What's next?",
+     "hash": "800772c289b46c0e",
+     "chars": 3418
+    }
+   ]
+  },
+  {
+   "slug": "claude-code-101",
+   "title": "Claude Code 101",
+   "url": "https://academy.claude.com/courses/claude-code-101",
+   "fetchedAt": "2026-11-29",
+   "lessons": [
+    {
+     "slug": "what-is-claude-code",
+     "title": "What is Claude Code?",
+     "hash": "6134b244d2ecc198",
+     "chars": 5242
+    },
+    {
+     "slug": "how-claude-code-works",
+     "title": "How Claude Code works",
+     "hash": "151ff6d5d9f758cd",
+     "chars": 5763
+    },
+    {
+     "slug": "installing-claude-code",
+     "title": "Installing Claude Code",
+     "hash": "9fcba925ef11af56",
+     "chars": 6815
+    },
+    {
+     "slug": "your-first-prompt",
+     "title": "Your first prompt",
+     "hash": "bb3653f1fdd0b29d",
+     "chars": 5303
+    },
+    {
+     "slug": "the-explore-plan-code-commit-workflow",
+     "title": "The explore → plan → code → commit workflow",
+     "hash": "23d61546be2cc63c",
+     "chars": 6773
+    },
+    {
+     "slug": "context-management",
+     "title": "Context management",
+     "hash": "df97b212ad15753d",
+     "chars": 6668
+    },
+    {
+     "slug": "code-review",
+     "title": "Code review",
+     "hash": "023e163e076bb106",
+     "chars": 5167
+    },
+    {
+     "slug": "the-claude-md-file",
+     "title": "The CLAUDE.md file",
+     "hash": "fe27917c961018c7",
+     "chars": 6171
+    },
+    {
+     "slug": "subagents",
+     "title": "Subagents",
+     "hash": "922f8b5926766b5e",
+     "chars": 4799
+    },
+    {
+     "slug": "skills",
+     "title": "Skills",
+     "hash": "28d478d8e6b55158",
+     "chars": 3052
+    },
+    {
+     "slug": "mcp",
+     "title": "MCP",
+     "hash": "ba5fda4765772776",
+     "chars": 5997
+    },
+    {
+     "slug": "hooks",
+     "title": "Hooks",
+     "hash": "7218d350ecbd2d66",
+     "chars": 6568
+    }
+   ]
+  },
+  {
+   "slug": "introduction-to-agent-skills",
+   "title": "Introduction to agent skills",
+   "url": "https://academy.claude.com/courses/introduction-to-agent-skills",
+   "fetchedAt": "2026-11-29",
+   "lessons": [
+    {
+     "slug": "what-are-skills",
+     "title": "What are skills?",
+     "hash": "b1c7ef80042d9f12",
+     "chars": 7893
+    },
+    {
+     "slug": "creating-your-first-skill",
+     "title": "Creating your first skill",
+     "hash": "ded9ac1a1aec3ed4",
+     "chars": 9239
+    },
+    {
+     "slug": "configuration-and-multi-file-skills",
+     "title": "Configuration and multi-file skills",
+     "hash": "32936320b8db1d95",
+     "chars": 10489
+    },
+    {
+     "slug": "skills-vs-other-claude-code-features",
+     "title": "Skills vs. other Claude Code features",
+     "hash": "acac6fa2e3ba8429",
+     "chars": 7122
+    },
+    {
+     "slug": "sharing-skills",
+     "title": "Sharing skills",
+     "hash": "dc625d24f0dbf5ce",
+     "chars": 9897
+    },
+    {
+     "slug": "troubleshooting-skills",
+     "title": "Troubleshooting skills",
+     "hash": "34501dc2115f22d7",
+     "chars": 8714
+    }
+   ]
+  },
+  {
+   "slug": "introduction-to-claude-cowork",
+   "title": "Introduction to Claude Cowork",
+   "url": "https://academy.claude.com/courses/introduction-to-claude-cowork",
+   "fetchedAt": "2026-11-29",
+   "lessons": [
+    {
+     "slug": "what-is-cowork",
+     "title": "What is Claude Cowork",
+     "hash": "4d01f5922220539a",
+     "chars": 5556
+    },
+    {
+     "slug": "getting-set-up",
+     "title": "Setting up Claude Cowork",
+     "hash": "3e4f50c08b7d103e",
+     "chars": 6160
+    },
+    {
+     "slug": "scheduled-tasks",
+     "title": "What Claude Cowork can do for you",
+     "hash": "84323223f1175e75",
+     "chars": 6385
+    },
+    {
+     "slug": "the-task-loop",
+     "title": "Hand Claude Cowork your first task",
+     "hash": "7134af4da272c9be",
+     "chars": 9206
+    },
+    {
+     "slug": "research-analysis-at-scale",
+     "title": "Get better results faster",
+     "hash": "1a21518f4e97e7cc",
+     "chars": 1270
+    },
+    {
+     "slug": "giving-cowork-context",
+     "title": "Standing context: Global instructions and projects",
+     "hash": "48f4d6d2bae19704",
+     "chars": 5523
+    },
+    {
+     "slug": "file-document-tasks",
+     "title": "Skills: Teach Claude Cowork your way",
+     "hash": "8d419a816e2dbf9f",
+     "chars": 4131
+    },
+    {
+     "slug": "plugins-cowork-as-a-specialist",
+     "title": "Plugins: Encode your team's expertise",
+     "hash": "e60fc4007d324594",
+     "chars": 5149
+    },
+    {
+     "slug": "claude-in-chrome",
+     "title": "Claude in Chrome",
+     "hash": "158ab5b71bf4df2c",
+     "chars": 4854
+    },
+    {
+     "slug": "claude-for-microsoft-365",
+     "title": "Claude for Microsoft 365",
+     "hash": "b244c076be06db5f",
+     "chars": 4812
+    },
+    {
+     "slug": "permissions-usage-choosing-your-model",
+     "title": "Best practices for working safely",
+     "hash": "48e66c82367cb817",
+     "chars": 4932
+    },
+    {
+     "slug": "validating-skills-for-plugins",
+     "title": "Validating skills for plugins",
+     "hash": "6a501c8c8bd3627f",
+     "chars": 3862
+    },
+    {
+     "slug": "share-what-you-build-with-your-team",
+     "title": "Share what you build with your team",
+     "hash": "24f00e0621d4c61f",
+     "chars": 3289
+    },
+    {
+     "slug": "troubleshooting-next-steps",
+     "title": "Wrap up and next steps",
+     "hash": "ebdb5d833b85a9dd",
+     "chars": 1582
+    }
+   ]
+  }
+ ]
+}

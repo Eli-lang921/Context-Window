@@ -2,7 +2,9 @@
    Usage:
      node tools/academy.js fetch <workdir> <slug> [<slug> ...]   download each course page and its lessons -> workdir/courses/<slug>.json
      node tools/academy.js build <workdir>                       turn workdir/courses/*.json into db docs  -> workdir/db/<collection>/<id>.json
-     node tools/academy.js diff  <workdir>                       re-download and list lessons whose text changed, were added or removed
+     node tools/academy.js baseline <workdir> [outfile]          save titles and fingerprints only (no lesson text), safe to keep in the repo
+     node tools/academy.js diff  <workdir> [outdir]              re-download and list lessons whose text changed, were added or removed
+                                                                 (compares with <workdir>/baseline.json; the repo keeps one in academy/)
    A slug is the last part of the course address, for example claude-101.
    Each lesson keeps its address, the day it was fetched and a fingerprint (hash) of its text, so a later run can tell what changed.
    The course text belongs to Anthropic; it is loaded for the owner's personal study only. Needs curl and network access to academy.claude.com. */
@@ -81,16 +83,27 @@ if (cmd === 'fetch') {
     console.log(`${c.title}: ${c.sections.length} modules, ${kept} lessons, ${c.sections.reduce((n, s) => n + s.lessons.reduce((k, l) => k + l.text.length, 0), 0)} chars; video lessons ${videos}, transcripts read ${transcripts}; skipped (no lesson text): ${dropped.join(', ') || 'none'}`); }
 }
 
+/* baseline: a small record of what was loaded (titles and fingerprints, no lesson text) that is safe to keep in the repo. */
+if (cmd === 'baseline') {
+  const dir = path.join(W, 'courses'), out = slugs[0] || path.join(W, 'baseline.json'), courses = [];
+  for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.json')).sort()) { const c = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); courses.push({ slug: c.slug, title: c.title, url: c.url, fetchedAt: c.fetchedAt, lessons: c.sections.flatMap(s => s.lessons).map(l => ({ slug: l.slug, title: l.title, hash: l.hash, chars: l.text.length })) }); }
+  fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, JSON.stringify({ courses }, null, 1));
+  console.log(`baseline for ${courses.length} courses, ${courses.reduce((n, c) => n + c.lessons.length, 0)} lessons -> ${out}`);
+}
+
+/* diff: compares the live Academy with <workdir>/baseline.json (or with <workdir>/courses/*.json when the full fetch is still there). */
 if (cmd === 'diff') {
-  const dir = path.join(W, 'courses'); let changes = 0;
-  for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.json'))) {
-    const old = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), { c } = await fetchCourse(old.slug);
-    const was = new Map(old.sections.flatMap(s => s.lessons).map(l => [l.slug, l])), now = new Map(c.sections.flatMap(s => s.lessons).map(l => [l.slug, l]));
-    for (const [k, l] of now) { if (!was.has(k)) { console.log(`ADDED    ${old.slug}/${k}  "${l.title}"`); changes++; } else if (was.get(k).hash !== l.hash) { console.log(`CHANGED  ${old.slug}/${k}  "${l.title}"  (${was.get(k).text.length} -> ${l.text.length} chars)`); changes++; } }
+  const basePath = path.join(W, 'baseline.json'), dir = path.join(W, 'courses');
+  const olds = fs.existsSync(basePath) ? JSON.parse(fs.readFileSync(basePath, 'utf8')).courses : fs.readdirSync(dir).filter(x => x.endsWith('.json')).map(f => { const c = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); return { slug: c.slug, lessons: c.sections.flatMap(s => s.lessons).map(l => ({ slug: l.slug, title: l.title, hash: l.hash, chars: l.text.length })) }; });
+  const outDir = slugs[0] || path.join(require('os').tmpdir(), 'academy-latest'); let changes = 0;
+  for (const old of olds) {
+    const { c } = await fetchCourse(old.slug);
+    const was = new Map(old.lessons.map(l => [l.slug, l])), now = new Map(c.sections.flatMap(s => s.lessons).map(l => [l.slug, l]));
+    for (const [k, l] of now) { if (!was.has(k)) { console.log(`ADDED    ${old.slug}/${k}  "${l.title}"`); changes++; } else if (was.get(k).hash !== l.hash) { console.log(`CHANGED  ${old.slug}/${k}  "${l.title}"  (${was.get(k).chars} -> ${l.text.length} chars)`); changes++; } }
     for (const [k, l] of was) if (!now.has(k)) { console.log(`REMOVED  ${old.slug}/${k}  "${l.title}"`); changes++; }
-    wr(`latest/${old.slug}.json`, JSON.stringify(c, null, 1));
+    fs.mkdirSync(path.join(outDir, 'courses'), { recursive: true }); fs.writeFileSync(path.join(outDir, 'courses', old.slug + '.json'), JSON.stringify(c, null, 1));
   }
-  console.log(changes ? `${changes} change(s). The fresh copies are in ${path.join(W, 'latest')}.` : 'No lesson changed since the last fetch.');
+  console.log(changes ? `${changes} change(s). Fresh copies are in ${outDir}; run "build" on that folder to make replacement documents.` : 'No lesson changed since the baseline.');
 }
 
 if (cmd === 'build') {

@@ -165,3 +165,10 @@ Three independent graders scored the first generated AI Cred course 64 (fidelity
 - **Lessons**: Previous idea, Skip this idea, Back to the lesson, Skip explaining, Go through this topic again, and one-tap "Simpler, please" / "Another example".
 - **Courses**: rename a course, module or topic; skip a topic (Continue passes over it and it stops counting toward the module); delete a topic (restorable) or a module.
 - Nothing was removed (Eli chose "Keep everything").
+
+## 15. Claude Academy courses and course deletion (2026-11-29)
+
+- **Delete a course**: a visible "Delete course" button on every course page, and "Rename or delete" on the Courses page.
+- **Claude Academy courses**: eight courses from academy.claude.com were loaded on 2026-11-29 as modules, topics and the real lesson text (video transcripts included): AI Fluency: Framework and foundations; AI capabilities and limitations; Introduction to Claude Cowork; Claude 101; AI Fluency for small businesses; Introduction to agent skills; Claude Code 101; Building effective human-agent teams (beta). Nothing is pre-built: Eli taps Build on a module and the app writes full lessons from that text. Wrap-up lessons start skipped. Quizzes, badges and three interactive "Try it out" pages have no text and were left out.
+- **Updates**: the app holds a snapshot. Each lesson's address, fetch date and text fingerprint are stored on its source document, and `academy/baseline.json` keeps the fingerprints. `node tools/academy.js diff academy` (needs network access to academy.claude.com) lists lessons that changed, were added or removed.
+- The lesson text belongs to Anthropic and is kept only in Eli's private app data for his own study; it is not committed to this repository.
