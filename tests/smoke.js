@@ -299,7 +299,10 @@ const fill = (page, id, v) => page.fill('#' + id, v);
     /* 3. Phone width: same data, every route, no sideways scroll. */
     await page.setViewportSize({ width: 390, height: 800 });
     for (const r of ['home', 'review', 'courses', 'newcourse', 'add-' + cid, 'course-' + cid, 'syllabus-' + cid, 'learn-' + lid, 'map-' + cid, 'test-' + cid, 'cram-' + cid, 'games-' + cid, 'guide-' + info.uid, 'placement-' + cid, 'notebook', 'reports', 'weekly', 'stats', 'badges', 'prefs', 'more']) await goto(page, r);
-    await goto(page, 'course-' + cid); await act(page, 'set', '[data-val="options"]'); await act(page, 'course-delete'); await act(page, 'confirm-yes'); await page.waitForTimeout(600);
+    step = 'manage courses'; await goto(page, 'course-' + cid); if (!/Delete course/.test(await page.locator('#view').innerHTML())) fail('course page has no visible Delete course button');
+    await goto(page, 'courses'); await act(page, 'toggle', '[data-key="manageCourses"]'); await fill(page, 'crn-' + cid, 'Renamed course'); await page.locator('#crn-' + cid).blur(); await page.waitForTimeout(200);
+    if ((await page.evaluate(c => S.courses[c].title, cid)) !== 'Renamed course') fail('course rename from the Courses page failed');
+    await act(page, 'course-delete', `[data-cid="${cid}"]`); await act(page, 'confirm-yes'); await page.waitForTimeout(600);
     const left = await page.evaluate(() => ({ c: Object.keys(S.courses).length, u: Object.keys(S.units).length, k: Object.keys(S.cards).length, s: Object.keys(S.sources).length, t: Object.keys(window.__db.srctext || {}).length, l: Object.keys(window.__db.lessons || {}).length }));
     if (left.c || left.u || left.k || left.s || left.t || left.l) fail('deleting a course left data behind: ' + JSON.stringify(left));
     step = 'done';

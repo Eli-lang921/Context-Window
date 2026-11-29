@@ -53,7 +53,9 @@ function paceChip(c) {
 
 VIEWS.courses = () => {
   const cs = courseList();
-  return `<div class="stack-lg"><div class="row between"><h1>Courses</h1><a class="btn primary" href="#newcourse">New course</a></div>
+  const manage = ui('manageCourses', false);
+  return `<div class="stack-lg"><div class="row between"><h1>Courses</h1><div class="row">${cs.length ? `<button type="button" class="btn ghost" data-act="toggle" data-key="manageCourses" aria-expanded="${!!manage}">${manage ? 'Done' : 'Rename or delete'}</button>` : ''}<a class="btn primary" href="#newcourse">New course</a></div></div>
+  ${manage && cs.length ? `<div class="panel stack tight editbox"><span class="small muted">Rename a course by typing over its name. Deleting removes its modules, topics, cards, review history and material for good.</span>${cs.map(c => `<div class="row nowrap"><input type="text" id="crn-${c.id}" value="${esc(c.title)}" maxlength="120" aria-label="Course name" data-act-change="course-rename" data-cid="${c.id}"><button type="button" class="btn sm ghost danger" data-act="course-delete" data-cid="${c.id}">Delete</button></div>`).join('')}</div>` : ''}
   ${cs.length ? `<div class="grid">${cs.map(c => { const us = unitsOf(c.id), passed = us.filter(u => u.passedAt).length; return `<a class="panel deck" href="#course-${c.id}"><div class="row between"><h3>${esc(c.title)}</h3>${c.status === 'active' ? paceChip(c) : chip(c.status === 'syllabus' ? 'Syllabus to review' : 'Setting up', 'due')}</div>
     <p class="small muted clamp2">${esc(c.goal || '')}</p>${bar(us.length ? 100 * passed / us.length : 0, 'good')}<div class="stats"><span><b>${passed}</b> of ${us.length} units passed</span><span><b>${cardsOf('courseId', c.id).filter(x => L.isDue(x, today())).length}</b> due</span></div></a>`; }).join('')}</div>`
     : emptyBox('No courses yet. Name one and start adding what you learn; Claude files each addition into modules and topics.')}</div>`;
@@ -437,7 +439,7 @@ VIEWS.course = cid => {
   return `<div class="stack-lg">${head}
   <div class="row actions">${nx ? (nx.build ? `<button class="btn primary" data-act="unit-build" data-uid="${nx.unit.id}" ${aiOn() && !isBusy('build-' + nx.unit.id) ? '' : 'disabled'}>Build: ${esc(cut(nx.unit.title, 40))}</button>` : `<a class="btn primary" href="#learn-${nx.lid}">Continue: ${esc(cut(((nx.unit.lessons || [])[+nx.lid.split('L').pop()] || {}).title || nx.unit.title, 90))}</a>`) : ''}
     <a class="btn ${nx ? '' : 'primary'}" href="#add-${cid}">${icon('plus')}<span>Add learning</span></a></div>
-  <div class="row quiet"><button class="btn sm ghost" data-act="tutor-open">${icon('chat')}<span>Tutor</span></button><a class="btn sm ghost" href="#map-${cid}">Mind map</a>${us.length ? `<button class="btn sm ghost" data-act="card-new" data-cid="${cid}">New card</button>` : ''}<button class="btn sm ghost" data-act="toggle" data-key="cmenu-${cid}" aria-expanded="${!!menu}">${menu ? 'Hide tools' : 'More tools'}</button></div>
+  <div class="row quiet"><button class="btn sm ghost" data-act="tutor-open">${icon('chat')}<span>Tutor</span></button><a class="btn sm ghost" href="#map-${cid}">Mind map</a>${us.length ? `<button class="btn sm ghost" data-act="card-new" data-cid="${cid}">New card</button>` : ''}<button class="btn sm ghost" data-act="toggle" data-key="cmenu-${cid}" aria-expanded="${!!menu}">${menu ? 'Hide tools' : 'More tools'}</button><button class="btn sm ghost danger" data-act="course-delete" data-cid="${cid}">Delete course</button></div>
   ${menu ? `<div class="menu">${tools.map(([h, t, d]) => `<a href="${h}"><b>${t}</b><span class="small muted">${d}</span></a>`).join('')}<button type="button" data-act="set" data-key="ctab-${cid}" data-val="material"><b>Sources</b><span class="small muted">What you have added</span></button><button type="button" data-act="set" data-key="ctab-${cid}" data-val="options"><b>Course options</b><span class="small muted">Strictness, probing, pace, delete</span></button></div>` : ''}
   ${feedbackRow(cid)}
   ${c.profile ? `<div class="stack tight"><button type="button" class="linkbtn small" data-act="toggle" data-key="about-${cid}" aria-expanded="${!!ui('about-' + cid, false)}">${ui('about-' + cid, false) ? 'Hide' : 'About you, from what you pasted'}</button>${ui('about-' + cid, false) ? `<p class="small muted">${esc(c.profile)}</p>` : ''}</div>` : ''}
@@ -456,6 +458,7 @@ VIEWS.course = cid => {
 };
 Object.assign(ACT, {
   'unit-build': el => buildUnit(el.dataset.uid),
+  'course-rename': el => { const cid = el.dataset.cid, c = S.courses[cid], t = L.str(el.value, 120); if (!c) return; if (!t) { el.value = c.title; return; } patch('courses', cid, { title: t }).then(render, () => { }); },
   'unit-rename': el => { const t = L.str(el.value, 120), u = S.units[el.dataset.uid]; if (!u) return; if (!t) { el.value = u.title; return; } patch('units', el.dataset.uid, { title: t }).then(render, () => { }); },
   'unit-delete': el => { const u = S.units[el.dataset.uid]; if (!u) return; confirmBox(`Delete "${u.title}"?`, 'Its topics, cards and review history are deleted. This can\'t be undone.', 'Delete module', async () => { UI.modal = null; await deleteUnit(el.dataset.uid); toast('Module deleted.'); render(); }); },
   'unit-practice': el => { const uid = el.dataset.uid, u = S.units[uid]; if (!u) return;
