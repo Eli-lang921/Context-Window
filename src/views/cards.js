@@ -26,6 +26,7 @@ function itemTools(it, card) {
     <button type="button" class="linkbtn small" data-act="item-more" aria-expanded="${!!it.more}">${it.more ? 'Less' : 'More'}</button>
     ${it.phase !== 'answer' || (it.tb && it.tb.turns.length) ? `<button type="button" class="linkbtn small" data-act="item-redo">Start over</button>` : ''}
     ${it.more ? `<button type="button" class="linkbtn small" data-act="item-ask">Ask a question</button>
+    <button type="button" class="linkbtn small" data-act="imp-open" data-scope="card" data-id="${esc(it.cardId)}">Improve this question</button>
     <button type="button" class="linkbtn small" data-act="card-edit" data-id="${esc(it.cardId)}">Edit</button>
     <button type="button" class="linkbtn small" data-act="card-delete" data-id="${esc(it.cardId)}">Delete</button>
     <button type="button" class="linkbtn small" data-act="item-master">${card.mastered ? 'Un-master' : 'Mark mastered'}</button>
@@ -131,7 +132,7 @@ function normGrade(card, g) {
 }
 async function tbGrade(it, card, retry) {
   const tb = it.tb, cfg = settingsFor(card.courseId);
-  const g = await task('item', 'Scoring your explanation…', signal => ai(P.gradeTeachback({ idea: ideaOf(card), turns: tb.turns, strictness: cfg.strictness, retry }), { signal }));
+  const g = await task('item', 'Scoring your explanation…', signal => ai(P.gradeTeachback({ idea: ideaOf(card), turns: tb.turns, strictness: cfg.strictness, retry, own: ownForCard(card) }), { signal }));
   if (!g) return false;
   tb.grade = normGrade(card, g);
   const score = L.finalScore(tb.grade.score, tb.hints.length);
@@ -154,7 +155,7 @@ Object.assign(ACT, {
     const it = curItem(), card = curCard(); if (!card) return;
     if (!it.input.trim()) { if (aiOn()) { toast('Write an answer first, or tap "I don\'t know".'); return; } }
     if (!aiOn() || !it.input.trim()) { it.phase = 'graded'; it.res = { verdict: null, rating: null }; render(); return; }
-    const g = await task('item', 'Grading…', signal => ai(P.gradeShort({ card, answer: it.input, strictness: settingsFor(card.courseId).strictness }), { signal, tier: 'quick' }));
+    const g = await task('item', 'Grading…', signal => ai(P.gradeShort({ card, answer: it.input, strictness: settingsFor(card.courseId).strictness, own: ownForCard(card) }), { signal, tier: 'quick' }));
     if (!g) return;
     setRes(it, card, L.clamp(Math.round(Number(g.score) || 0), 0, 100), { ai: true, reasoning: L.str(g.reasoning, 600), missing: L.arr(g.missing, 6).map(x => L.str(x, 200)).filter(Boolean) });
     it.phase = 'graded'; render();
@@ -196,7 +197,7 @@ Object.assign(ACT, {
     tb.turns.push({ role: 'learner', text: it.input.trim() }); it.input = '';
     if (!aiOn()) { tb.stage = 'self'; render(); return; }
     const n = L.PROBES[cfg.probing] || 4;
-    const g = await task('item', 'Reading your explanation…', signal => ai(P.probe({ idea: ideaOf(card), turns: tb.turns, n, level: cfg.probing, strictness: cfg.strictness }), { signal }));
+    const g = await task('item', 'Reading your explanation…', signal => ai(P.probe({ idea: ideaOf(card), turns: tb.turns, n, level: cfg.probing, strictness: cfg.strictness, own: ownForCard(card) }), { signal }));
     if (!g) { it.input = tb.turns.pop().text; render(); return; }
     tb.probes = L.arr(g.probes, n).map(x => L.str(x, 500)).filter(Boolean);
     if (tb.probes.length) { tb.stage = 'probing'; tb.pi = 0; render(); probeSay(tb); }
@@ -332,7 +333,7 @@ function sessionHtml() {
   if (s.idx < s.ids.length && UI.item) {
     const second = s.idx >= s.firstCount;
     return `<div class="reader"><div class="row between"><span class="small muted num">${esc(s.title)} · ${s.idx + 1} of ${s.ids.length}${second ? ' · second look at a miss' : ''}</span><span class="row"><button class="linkbtn small" data-act="session-back" ${s.history && s.history.length && !isBusy('commit') ? '' : 'disabled'}>← Previous</button><button class="linkbtn small" data-act="session-end">End session</button></span></div>${bar(100 * s.idx / s.ids.length)}${itemHtml(UI.item)}
-    <div class="row skiprow"><button type="button" class="btn sm ghost" data-act="session-know" ${isBusy('commit') || isBusy('item') ? 'disabled' : ''}>I know this</button><button type="button" class="btn sm ghost" data-act="session-drop">Don't want this card</button><button type="button" class="btn sm ghost" data-act="session-skip">Skip for now</button>${s.mode === 'review' && !second ? '<button type="button" class="btn sm ghost" data-act="session-tomorrow">Not today</button>' : ''}<button type="button" class="linkbtn small" data-act="card-edit" data-id="${esc(UI.item.cardId)}">Edit</button><button type="button" class="linkbtn small" data-act="card-delete" data-id="${esc(UI.item.cardId)}">Delete</button></div><p class="small muted">${s.mode === 'review' && !second ? 'I know this counts as a Good answer and schedules the card ahead. Don\'t want this card removes it from review. Skip for now keeps it due and Not today brings it back tomorrow; neither is scored.' : 'Skipping is not scored.'}</p></div>`;
+    <div class="row skiprow"><button type="button" class="btn sm ghost" data-act="session-know" ${isBusy('commit') || isBusy('item') ? 'disabled' : ''}>I know this</button><button type="button" class="btn sm ghost" data-act="session-drop">Don't want this card</button><button type="button" class="btn sm ghost" data-act="session-skip">Skip for now</button>${s.mode === 'review' && !second ? '<button type="button" class="btn sm ghost" data-act="session-tomorrow">Not today</button>' : ''}<button type="button" class="linkbtn small" data-act="imp-open" data-scope="card" data-id="${esc(UI.item.cardId)}">Improve</button><button type="button" class="linkbtn small" data-act="card-edit" data-id="${esc(UI.item.cardId)}">Edit</button><button type="button" class="linkbtn small" data-act="card-delete" data-id="${esc(UI.item.cardId)}">Delete</button></div><p class="small muted">${s.mode === 'review' && !second ? 'I know this counts as a Good answer and schedules the card ahead. Don\'t want this card removes it from review. Skip for now keeps it due and Not today brings it back tomorrow; neither is scored.' : 'Skipping is not scored.'}</p></div>`;
   }
   s.seen = true;
   const counts = L.RATINGS.map(k => [k, s.results.filter(x => x === k).length]);

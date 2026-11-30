@@ -2,7 +2,7 @@
    (which adds the outer <html>/<head>/<body> skeleton itself). Run: node build.js */
 const fs = require('fs'), path = require('path');
 const root = __dirname, read = f => fs.readFileSync(path.join(root, 'src', f), 'utf8');
-const JS = ['logic.js', 'prompts.js', 'store.js', 'ai.js', 'voice.js', 'connectors.js', 'views/ui.js', 'views/cards.js', 'views/course.js', 'views/add.js', 'views/study.js', 'views/extra.js', 'views/main.js'];
+const JS = ['logic.js', 'prompts.js', 'store.js', 'ai.js', 'voice.js', 'connectors.js', 'views/ui.js', 'views/cards.js', 'views/course.js', 'views/add.js', 'views/study.js', 'views/extra.js', 'views/custom.js', 'views/main.js'];
 const js = JS.map(f => `/* ===== ${f} ===== */\n` + read(f)).join('\n');
 if (/<\/script/i.test(js)) throw new Error('A source file contains a closing script tag; the page would break.');
 const html = `<title>Context Window</title>

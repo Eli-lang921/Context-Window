@@ -45,6 +45,8 @@ function installMock(mode) {
     if (task === 'PLACEMENT GRADE') return { results: [{ unit: 0, score: 40 }, { unit: 1, score: 50 }] };
     if (task === 'PROBE') return { probes: ['Why does it slope down? ' + X, 'What if income rises?'] };
     if (task === 'TEACH-BACK GRADE') return { points: [{ point: 'p', hit: true, note: 'said it' }, { point: 'p', hit: true }, { point: 'p', hit: /second try|LEARNER: """second/.test(text), note: 'missed ' + X }], score: /LEARNER: """second/.test(text) ? 92 : 78, feedback: 'Good ' + X, reteach: 'Movement along the curve means only price changed. Try again?', misconception: '' };
+    if (task === 'IMPROVE QUESTIONS') { window.__lastImprove = text; return { cards: [...text.matchAll(/ITEM (\d+) \[(\w+)\]/g)].map(m => (m[2] === 'teachback' ? { n: +m[1], prompts: { beginner: 'Improved beginner ask', example: 'Improved example ask', predict: 'Improved predict ask', compare: 'Improved compare ask' }, note: 'sharper' } : { n: +m[1], prompt: 'Improved question ' + m[1] + ' ' + X, answer: 'Improved answer', rubric: ['one'], explanation: 'Because.', prompts: null, note: 'more specific ' + X })) }; }
+    if (task === 'SUGGEST IMPROVEMENTS') return { suggestions: ['Make them harder ' + X] };
     if (task === 'HINT') return { hint: 'Look at the example ' + X };
     if (task === 'GRADE') return { score: 30, reasoning: 'Missing the reason ' + X, missing: ['inverse'] };
     if (task === 'GRADE TEST') return { results: [...text.matchAll(/ITEM (\d+)/g)].map(m => ({ n: +m[1], ok: false, why: 'No' })) };
@@ -314,6 +316,15 @@ const fill = (page, id, v) => page.fill('#' + id, v);
     await act(page, 'course-reset'); await act(page, 'confirm-yes'); await page.waitForTimeout(400);
     rs = await page.evaluate(c => ({ prog: Object.values(S.cards).some(k => k.courseId === c && k.status !== 'retired' && (k.fsrs.reps || k.firstScore != null || k.mastered)), cards: Object.values(S.cards).filter(k => k.courseId === c).length, units: Object.values(S.units).filter(u => u.courseId === c && (u.lessons || []).some(l => l.built)).length, passed: Object.values(S.units).some(u => u.courseId === c && u.passedAt) }), cid);
     if (rs.prog || rs.passed || !rs.cards || !rs.units) fail('course reset wrong: ' + JSON.stringify(rs));
+    step = 'instructions'; await goto(page, 'course-' + cid); await act(page, 'own-open', '[data-level="course"]'); await fill(page, 'f-own-text', 'Use my econ automation ' + XSS); await act(page, 'own-pick'); await act(page, 'own-save', ':not([data-then])'); await page.waitForTimeout(200);
+    if (!/^Use my econ automation/.test(await page.evaluate(c => S.courses[c].instructions || '', cid)) || !/Scenario|scenario/.test(await page.evaluate(c => S.courses[c].instructions, cid))) fail('course instructions were not saved');
+    await act(page, 'imp-open', '[data-scope="course"]'); await act(page, 'imp-suggest'); await idle(page); if (!/Make them harder/.test(await page.locator('#overlays').innerHTML())) fail('Claude suggestions missing'); await fill(page, 'f-imp-ask', 'Be more specific'); await act(page, 'imp-run'); await idle(page);
+    html = await page.locator('#overlays').innerHTML(); if (!/Before and after/.test(html) || !/Improved question/.test(html)) fail('before and after screen missing');
+    if (!/Use my econ automation/.test(await page.evaluate(() => window.__lastImprove || ''))) fail('saved instructions were not sent with the improve request');
+    const impB = await page.evaluate(c => { const k = Object.entries(S.cards).find(([, x]) => x.courseId === c && x.status === 'active' && x.type !== 'teachback'); return { id: k[0], reps: k[1].fsrs.reps, due: k[1].fsrs.due, prompt: k[1].prompt }; }, cid);
+    await act(page, 'imp-apply'); await page.waitForTimeout(400);
+    const impA = await page.evaluate(id => { const k = S.cards[id]; return { prompt: k.prompt, reps: k.fsrs.reps, due: k.fsrs.due, orig: k.orig && k.orig.prompt, tb: Object.values(S.cards).some(x => x.type === 'teachback' && x.prompts && x.prompts.beginner === 'Improved beginner ask') }; }, impB.id);
+    if (!/^Improved question/.test(impA.prompt) || impA.reps !== impB.reps || impA.due !== impB.due || impA.orig !== impB.prompt || !impA.tb) fail('improve did not apply while keeping progress: ' + JSON.stringify(impA));
     step = 'manage courses'; await goto(page, 'course-' + cid); if (!/Delete course/.test(await page.locator('#view').innerHTML())) fail('course page has no visible Delete course button');
     await goto(page, 'courses'); await act(page, 'toggle', '[data-key="manageCourses"]'); await fill(page, 'crn-' + cid, 'Renamed course'); await page.locator('#crn-' + cid).blur(); await page.waitForTimeout(200);
     if ((await page.evaluate(c => S.courses[c].title, cid)) !== 'Renamed course') fail('course rename from the Courses page failed');

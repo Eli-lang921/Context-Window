@@ -244,6 +244,7 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 VIEWS.prefs = () => {
   const g = settingsFor(), bk = ui('bk', () => ({ erase: false, file: null, note: '' }));
   return `<div class="reader stack-lg">${backLink('home', 'Today')}<div class="stack"><h1>Settings</h1><p class="muted">Defaults for every course. A course can override strictness, probing and retention under its More tools, Course options.</p></div>
+  <div class="panel stack"><h3>Your instructions for Claude</h3><p class="small muted">How you want lessons written, questions asked and answers graded, in every course. Each course, module and topic can add its own from its page.</p>${settingsFor().instructions ? `<p class="small">${esc(cut(settingsFor().instructions, 300))}</p>` : ''}<div>${ownBtn('global', {}, 'Write instructions for all courses')}</div></div>
   <div class="panel stack"><h3>Teach-back</h3>
     <div class="field"><span>Probing depth</span>${seg('probing', PROBING, g.probing, 'pref')}<span class="small muted">How many follow-up questions before scoring. Deep adds edge cases and "why" chains.</span></div>
     <div class="field"><span>Grading strictness</span>${seg('strictness', STRICTNESS, g.strictness, 'pref')}<span class="small muted">Pass mark for a unit: lenient 60, standard 70, strict 80.</span></div></div>
