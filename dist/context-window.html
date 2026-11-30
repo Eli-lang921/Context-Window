@@ -2219,7 +2219,9 @@ function itemHtml(it) {
   const course = S.courses[card.courseId] || {}, unit = S.units[card.unitId] || {};
   const meta = `<div class="meta">${chip(TYPE_LABEL[card.type] || 'Card', 'type-' + card.type)}${course.title ? chip(course.title) : ''}${unit.title ? chip(unit.title) : ''}${card.fromFeedback ? chip('Tutor feedback', 'due') : ''}${card.origin === 'added' ? chip('Added by Claude', 'added') : card.origin === 'mine' ? chip('Your card', 'accent') : ''}${card.orig ? chip('Edited by you') : ''}${card.mastered ? chip('Mastered check-in', 'good') : ''}${card.leech ? chip('Leech', 'bad') : ''}</div>`;
   const body = card.type === 'teachback' ? tbHtml(it, card) : plainHtml(it, card);
-  return `<div class="qcard" id="item">${meta}${body}</div>`;
+  /* While the question is still open, it can be changed on the spot: by Claude from what you say, or by hand. */
+  const change = it.phase === 'answer' ? `<div class="row changerow">${aiOn() ? `<button type="button" class="linkbtn small" data-act="imp-open" data-scope="card" data-id="${esc(it.cardId)}">Change this question</button>` : ''}<button type="button" class="linkbtn small" data-act="card-edit" data-id="${esc(it.cardId)}">Edit it myself</button></div>` : '';
+  return `<div class="qcard" id="item">${meta}${body}${change}</div>`;
 }
 function plainHtml(it, card) {
   const head = `<div class="qprompt">${inline(card.prompt)}</div>`;
