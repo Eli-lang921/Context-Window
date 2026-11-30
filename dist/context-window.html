@@ -2546,7 +2546,7 @@ const KIND_LABEL = { notes: 'Notes', file: 'File', photo: 'Photos', chat: 'From 
 function lessonIds(unit) { return (unit.lessons || []).map((l, n) => unit.id + 'L' + n); }
 /* A card whose topic was skipped or deleted does not count toward passing its module. */
 function offTopic(c) { const m = /^(.+)L(\d+)$/.exec(c.lessonId || ''), l = m && S.units[m[1]] && (S.units[m[1]].lessons || [])[+m[2]]; return !!(l && (l.skip || l.removed)); }
-function tbCards(unitId) { return cardsOf('unitId', unitId).filter(c => c.type === 'teachback' && c.status !== 'retired' && !offTopic(c)); }
+function tbCards(unitId) { return cardsOf('unitId', unitId).filter(c => c.type === 'teachback' && c.status !== 'retired' && !c.known && !offTopic(c)); }
 function unitProgress(unit) {
   const tb = tbCards(unit.id), done = tb.filter(c => c.firstScore != null).length;
   const st = L.unitStatus(tb, settingsFor(unit.courseId).strictness);
@@ -2558,7 +2558,7 @@ function lessonDone(lid) {
   const m = /^(.+)L(\d+)$/.exec(lid), u = m && S.units[m[1]], l = u && (u.lessons || [])[+m[2]];
   if (l && l.depth === 'review') return !!l.built;
   const cs = cardsOf('lessonId', lid).filter(c => c.type === 'teachback' && c.status !== 'retired');
-  return cs.length > 0 && cs.every(c => c.firstScore != null);
+  return cs.length > 0 && cs.every(c => c.firstScore != null || c.known);
 }
 function nextLesson(cid) {
   /* Topics the tutor already rated strong wait until everything else is done. */
@@ -2927,7 +2927,7 @@ async function resetProgress(cards, unitIds, mistakeMatch) {
   for (const c of cards) {
     if (c.status === 'retired') continue;
     const next = Object.assign({}, c, { fsrs: c.tbId || c.type === 'teachback' ? L.newFsrs() : Object.assign(L.newFsrs(), { due: t }), attempts: { n: 0, correct: 0 }, misses: 0, guessCount: 0, overrides: 0, mastered: false, masteredDue: null, leech: false, styleIdx: 0, offerRewrite: false });
-    for (const k of ['id', 'firstScore', 'lastScore', 'bestScore', 'lastSeen', 'lastRating', 'overrideNotes']) delete next[k];
+    for (const k of ['id', 'known', 'firstScore', 'lastScore', 'bestScore', 'lastSeen', 'lastRating', 'overrideNotes']) delete next[k];
     await put('cards', c.id, next).catch(() => { });
   }
   for (const uid of unitIds) if (S.units[uid]) await patch('units', uid, { passedAt: null, passScore: null, reviewOnly: false }).catch(() => { });
@@ -3110,23 +3110,23 @@ VIEWS.learn = lid => {
   if (!les) { needLesson(lid); return lessonLoading[lid] === 'missing' ? emptyBox(`This lesson hasn't been built yet. <a href="#course-${cid}">Back to the course</a>`) : emptyBox('<span class="spinner"></span> Loading the lesson…'); }
   const ideas = les.ideas, tbOf = i => S.cards[i.id + 't'];
   let st = UI.learn;
-  if (!st || st.lid !== lid) { const first = ideas.findIndex(i => { const c = tbOf(i); return c && c.firstScore == null; }); st = UI.learn = { lid, i: first < 0 ? 0 : first, step: first < 0 ? 'done' : 'read' }; }
+  if (!st || st.lid !== lid) { const first = ideas.findIndex(i => { const c = tbOf(i); return c && c.firstScore == null && !c.known; }); st = UI.learn = { lid, i: first < 0 ? 0 : first, step: first < 0 ? 'done' : 'read' }; }
   const plan = (unit.lessons || [])[n] || {};
   const head = `${backLink('course-' + cid, (S.courses[cid] || {}).title || 'Course')}<div class="lesson-head"><span class="eyebrow">${esc(unit.title)} · topic ${n + 1} of ${unit.lessons.length}</span><h1>${esc(les.title)}</h1>${(plan.gaps || []).length ? `<div class="note small"><b>Aimed at what your tutor flagged:</b> ${esc(plan.gaps.join(' '))}</div>` : plan.known ? '<div class="small muted">Your tutor rated you strong here, so this is a quick refresher.</div>' : ''}
-    ${ideas.length > 1 ? `<div class="dots" role="img" aria-label="Idea ${Math.min(st.i + 1, ideas.length)} of ${ideas.length}">${ideas.map((i, k) => { const c = tbOf(i); return `<button type="button" class="dot ${c && c.firstScore != null ? 'done' : ''} ${k === st.i && st.step !== 'done' ? 'cur' : ''}" data-act="learn-goto" data-i="${k}" aria-label="Idea ${k + 1}: ${esc(i.title)}"></button>`; }).join('')}</div>` : ''}${les.checked === false ? '<div class="flag small">The self-check pass did not run for this topic. Treat added content with care.</div>' : les.fixed ? `<div class="small muted">The self-check pass corrected ${plural(num(les.fixed), 'thing')} here before you saw it.</div>` : ''}</div>`;
+    ${ideas.length > 1 ? `<div class="dots" role="img" aria-label="Idea ${Math.min(st.i + 1, ideas.length)} of ${ideas.length}">${ideas.map((i, k) => { const c = tbOf(i); return `<button type="button" class="dot ${c && (c.firstScore != null || c.known) ? 'done' : ''} ${k === st.i && st.step !== 'done' ? 'cur' : ''}" data-act="learn-goto" data-i="${k}" aria-label="Idea ${k + 1}: ${esc(i.title)}"></button>`; }).join('')}</div>` : ''}${les.checked === false ? '<div class="flag small">The self-check pass did not run for this topic. Treat added content with care.</div>' : les.fixed ? `<div class="small muted">The self-check pass corrected ${plural(num(les.fixed), 'thing')} here before you saw it.</div>` : ''}</div>`;
   if (st.step === 'done') {
     const nextLid = n + 1 < unit.lessons.length && unit.lessons[n + 1].built ? uid + 'L' + (n + 1) : null, up = unitProgress(Object.assign({ id: uid }, unit));
-    const left = ideas.filter(i => { const c = tbOf(i); return c && c.status !== 'retired' && c.firstScore == null; }).length;
-    return `<div class="reader">${head}<div class="panel stack"><h2>${left ? plural(left, 'idea') + ' not explained yet' : 'Lesson complete'}</h2><div class="list">${ideas.map((i, k) => { const c = tbOf(i) || {}; return `<div class="row between"><button class="linkbtn" data-act="learn-goto" data-i="${k}">${esc(i.title)}</button><span class="num">${c.firstScore == null ? '–' : num(L.passScoreOf(c))}</span></div>`; }).join('')}</div>
+    const left = ideas.filter(i => { const c = tbOf(i); return c && c.status !== 'retired' && c.firstScore == null && !c.known; }).length;
+    return `<div class="reader">${head}<div class="panel stack"><h2>${left ? plural(left, 'idea') + ' not explained yet' : 'Lesson complete'}</h2><div class="list">${ideas.map((i, k) => { const c = tbOf(i) || {}; return `<div class="row between"><button class="linkbtn" data-act="learn-goto" data-i="${k}">${esc(i.title)}</button><span class="num">${c.known && c.firstScore == null ? 'Known' : c.firstScore == null ? '–' : num(L.passScoreOf(c))}</span></div>`; }).join('')}</div>
       <p class="small muted">Scores are your best first try at each teach-back (before any re-teach). Explain an idea again to raise it. The unit passes when the average reaches ${L.passMark(settingsFor(cid).strictness)}.${up.total && up.done === up.total ? ` Unit average so far: ${up.avg}.` : ''} Review cards for these ideas start tomorrow.</p>
       <div class="row">${nextLid ? `<a class="btn primary" href="#learn-${nextLid}">Next lesson</a>` : `<a class="btn primary" href="#course-${cid}">Back to the course</a>`}<a class="btn" href="#guide-${uid}">Study guide</a><button type="button" class="btn ghost" data-act="learn-goto" data-i="0">Go through this topic again</button></div></div></div>`;
   }
   const idea = ideas[st.i], card = tbOf(idea);
   const title = `<div class="row between"><h2><span class="secno">${st.i + 1}/${ideas.length}</span>${esc(idea.title)}</h2>${speakBtn('idea-' + idea.id, 'Read aloud', ideaSpeech(idea))}</div>`;
   if (st.step === 'read' || !card) {
-    const done = card && card.firstScore != null;
+    const done = card && (card.firstScore != null || card.known);
     return `<div class="reader">${head}${title}${ideaHtml(idea, cid)}${card && aiOn() ? `<div class="row">${QUICK_ASKS.map(([l, q]) => `<button type="button" class="btn sm ghost" data-act="learn-quick" data-id="${esc(idea.id)}t" data-q="${esc(q)}">${l}</button>`).join('')}</div>` : ''}<div class="row sticky-cta">${st.i > 0 ? `<button type="button" class="btn ghost" data-act="learn-goto" data-i="${st.i - 1}">← Previous idea</button>` : ''}${!card ? '' : done ? `<button class="btn primary" data-act="learn-next">Next idea</button><button class="btn" data-act="learn-explain">Explain it again</button>` : `<button class="btn primary" data-act="learn-explain">I've read it: explain it back</button>`}
-      ${card && !done ? '<button type="button" class="btn ghost" data-act="learn-next">Skip this idea</button>' : ''}<button type="button" class="btn ghost sm" data-act="card-new" data-lid="${lid}" data-i="${st.i}">Add my own card</button>
+      ${card && !done ? '<button type="button" class="btn ghost" data-act="learn-know">I know this</button><button type="button" class="btn ghost" data-act="learn-next">Skip this idea</button>' : ''}<button type="button" class="btn ghost sm" data-act="card-new" data-lid="${lid}" data-i="${st.i}">Add my own card</button>
       <button class="btn ghost sm" data-act="lesson-report" data-lid="${lid}" data-i="${st.i}">Report</button></div></div>`;
   }
   if (!UI.litem || UI.litem.cardId !== idea.id + 't' || !UI.litem.ctx.lesson) UI.litem = newItem(idea.id + 't', { lesson: true, mode: 'review', bucket: 'none', kind: 'lesson' });
@@ -3137,7 +3137,7 @@ async function lessonAdvance(saved) {
   const idea = les.ideas[st.i], tomorrow = L.addDays(today(), 1);
   if (saved) for (const c of cardsOf('ideaId', idea.id)) if (c.type !== 'teachback' && c.status !== 'retired' && !(c.fsrs && c.fsrs.due)) await put('cards', c.id, Object.assign({}, c, { fsrs: Object.assign(L.newFsrs(), c.fsrs, { due: tomorrow }) })).catch(() => { });
   UI.litem = null;
-  const next = les.ideas.findIndex((i, k) => k > st.i && S.cards[i.id + 't'] && S.cards[i.id + 't'].firstScore == null);
+  const next = les.ideas.findIndex((i, k) => k > st.i && S.cards[i.id + 't'] && S.cards[i.id + 't'].firstScore == null && !S.cards[i.id + 't'].known);
   if (next >= 0) { st.i = next; st.step = 'read'; } else st.step = 'done';
   render(); window.scrollTo(0, 0);
 }
@@ -3145,6 +3145,10 @@ Object.assign(ACT, {
   'learn-explain': () => { UI.learn.step = 'explain'; UI.litem = null; Voice.stop(); render(); window.scrollTo(0, 0); },
   'learn-next': () => { const st = UI.learn, les = S.lessons[st.lid]; if (st.i + 1 < les.ideas.length) { st.i++; st.step = 'read'; } else st.step = 'done'; Voice.stop(); render(); window.scrollTo(0, 0); },
   'learn-goto': el => { UI.learn.i = +el.dataset.i; UI.learn.step = 'read'; UI.litem = null; Voice.stop(); render(); window.scrollTo(0, 0); },
+  /* "I know this": the idea is marked known without an explain-back. It leaves daily review (a check-in comes round later) and does not count toward the module's pass mark. */
+  'learn-know': async () => { const st = UI.learn, les = st && S.lessons[st.lid], idea = les && les.ideas[st.i]; if (!idea) return; const t = today();
+    for (const c of cardsOf('ideaId', idea.id)) { if (c.status === 'retired') continue; const next = L.markMastered(c, t); delete next.id; if (c.type === 'teachback') next.known = true; await put('cards', c.id, next).catch(() => { }); }
+    const tb = S.cards[idea.id + 't']; if (tb && tb.unitId) await checkUnitPass(tb.unitId); toast('Marked as known. It will check in again later.'); Voice.stop(); await lessonAdvance(null); },
   'learn-quick': async el => { await openExplain(el.dataset.id, true); if (UI.ex) { UI.ex.ask = el.dataset.q; await ACT['ex-ask'](); } },
   'lesson-report': el => openModal('report', { lessonId: el.dataset.lid, idea: +el.dataset.i })
 });
