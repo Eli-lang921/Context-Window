@@ -299,6 +299,14 @@ const fill = (page, id, v) => page.fill('#' + id, v);
     /* 3. Phone width: same data, every route, no sideways scroll. */
     await page.setViewportSize({ width: 390, height: 800 });
     for (const r of ['home', 'review', 'courses', 'newcourse', 'add-' + cid, 'course-' + cid, 'syllabus-' + cid, 'learn-' + lid, 'map-' + cid, 'test-' + cid, 'cram-' + cid, 'games-' + cid, 'guide-' + info.uid, 'placement-' + cid, 'notebook', 'reports', 'weekly', 'stats', 'badges', 'prefs', 'more']) await goto(page, r);
+    step = 'reset'; await goto(page, 'course-' + cid); await act(page, 'toggle', `[data-key="edit-${info.uid}"]`); await act(page, 'topic-reset', `[data-uid="${info.uid}"][data-n="0"]`); await act(page, 'confirm-yes'); await page.waitForTimeout(300);
+    let rs = await page.evaluate(u => ({ t0: Object.values(S.cards).filter(c => c.lessonId === u + 'L0' && c.status !== 'retired').every(c => c.firstScore == null && !c.fsrs.reps), t1: Object.values(S.cards).some(c => c.lessonId === u + 'L1' && c.fsrs.reps), passed: !!S.units[u].passedAt, lessons: Object.keys(S.lessons).length }), info.uid);
+    if (!rs.t0 || !rs.t1 || rs.passed) fail('topic reset wrong: ' + JSON.stringify(rs));
+    await act(page, 'unit-reset', `[data-uid="${info.uid}"]`); await act(page, 'confirm-yes'); await page.waitForTimeout(300);
+    if (await page.evaluate(u => Object.values(S.cards).some(c => c.unitId === u && c.status !== 'retired' && (c.fsrs.reps || c.firstScore != null)), info.uid)) fail('module reset left progress behind');
+    await act(page, 'course-reset'); await act(page, 'confirm-yes'); await page.waitForTimeout(400);
+    rs = await page.evaluate(c => ({ prog: Object.values(S.cards).some(k => k.courseId === c && k.status !== 'retired' && (k.fsrs.reps || k.firstScore != null || k.mastered)), cards: Object.values(S.cards).filter(k => k.courseId === c).length, units: Object.values(S.units).filter(u => u.courseId === c && (u.lessons || []).some(l => l.built)).length, passed: Object.values(S.units).some(u => u.courseId === c && u.passedAt) }), cid);
+    if (rs.prog || rs.passed || !rs.cards || !rs.units) fail('course reset wrong: ' + JSON.stringify(rs));
     step = 'manage courses'; await goto(page, 'course-' + cid); if (!/Delete course/.test(await page.locator('#view').innerHTML())) fail('course page has no visible Delete course button');
     await goto(page, 'courses'); await act(page, 'toggle', '[data-key="manageCourses"]'); await fill(page, 'crn-' + cid, 'Renamed course'); await page.locator('#crn-' + cid).blur(); await page.waitForTimeout(200);
     if ((await page.evaluate(c => S.courses[c].title, cid)) !== 'Renamed course') fail('course rename from the Courses page failed');
