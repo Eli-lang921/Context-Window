@@ -47,7 +47,7 @@ function verdictHtml(it, card) {
 }
 function overrideRow(it) {
   const r = it.res || {}; let h = '';
-  if (r.ai && r.verdict !== 'correct' && !r.guess) h += `<div class="row"><button type="button" class="btn sm" data-act="item-override">I was right: mark correct</button><input type="text" id="f-item-note" data-bind="${bk(it)}.note" value="${esc(it.note)}" placeholder="Why? (optional)" style="flex:1 1 160px"></div>`;
+  if (r.ai && r.verdict !== 'correct' && !r.guess) h += `<div class="row"><button type="button" class="btn sm" data-act="item-override">I was right: mark correct</button><button type="button" class="btn sm ghost" data-act="card-edit" data-id="${esc(it.cardId)}">Edit the rubric</button><input type="text" id="f-item-note" data-bind="${bk(it)}.note" value="${esc(it.note)}" placeholder="Why? (optional)" style="flex:1 1 160px"></div>`;
   if (!r.guess && r.rating && r.rating !== 'again') h += `<div><button type="button" class="btn sm ghost" data-act="item-guess">That was a guess</button></div>`;
   if (r.guess) h += `<div><button type="button" class="btn sm ghost" data-act="item-unguess">Undo: it wasn't a guess</button></div>`;
   return h;
@@ -84,8 +84,9 @@ function plainHtml(it, card) {
 /* ---------- Teach-back ---------- */
 function tbState(it, card) { return it.tb || (it.tb = { stage: 'explain', style: L.styleFor(card), turns: [], probes: [], pi: 0, hints: [], grade: null, first: null, retried: false, ticks: {} }); }
 function convoHtml(tb) { return tb.turns.length ? `<div class="convo">${tb.turns.map(t => `<div class="${t.role === 'tutor' ? 'bot' : 'me'}">${paras(t.text)}</div>`).join('')}</div>` : ''; }
-function checklistHtml(card, grade) {
-  return `<ul class="checklist">${(card.rubric || []).map((p, i) => { const g = (grade.points || [])[i] || {}; return `<li class="${g.hit ? 'hit' : 'missed'}"><span class="mark" aria-hidden="true">${g.hit ? '✓' : '✗'}</span><div><b>${esc(p)}</b>${g.note ? `<div class="small muted">${esc(g.note)}</div>` : ''}</div><span class="sr">${g.hit ? 'covered' : 'missed'}</span></li>`; }).join('')}</ul>`;
+function checklistHtml(card, grade, live) {
+  const many = (card.rubric || []).length > 2;
+  return `<ul class="checklist">${(card.rubric || []).map((p, i) => { const g = (grade.points || [])[i] || {}; return `<li class="${g.hit ? 'hit' : 'missed'}"><span class="mark" aria-hidden="true">${g.hit ? '✓' : '✗'}</span><div><b>${esc(p)}</b>${g.note ? `<div class="small muted">${esc(g.note)}</div>` : ''}${g.mine ? '<div class="small muted">Marked as covered by you.</div>' : ''}${live ? `<div class="row">${g.hit ? (g.mine ? `<button type="button" class="linkbtn small" data-act="tb-point-hit" data-i="${i}">Undo</button>` : '') : `<button type="button" class="linkbtn small" data-act="tb-point-hit" data-i="${i}">I covered this</button>`}${many ? `<button type="button" class="linkbtn small" data-act="tb-point-drop" data-i="${i}">Remove from the rubric</button>` : ''}</div>` : ''}</div><span class="sr">${g.hit ? 'covered' : 'missed'}</span></li>`; }).join('')}</ul>`;
 }
 function tbHtml(it, card) {
   const tb = tbState(it, card), cfg = settingsFor(card.courseId);
@@ -116,7 +117,7 @@ function tbHtml(it, card) {
   return head + convoHtml(tb) + `<div class="scorebox"><div class="score num">${r.score == null ? '–' : r.score}<small>/100</small></div><div class="stack tight" style="flex:1;min-width:0"><b>${r.guess ? 'Counted as a miss (guess)' : r.verdict === 'correct' ? 'You\'ve got it' : r.verdict === 'partial' ? 'Partly there' : 'Not yet'}</b>
     ${g.feedback ? `<div class="small">${inline(g.feedback)}</div>` : ''}${tb.hints.length ? `<div class="small muted">Includes −${L.hintPenalty(tb.hints.length)} for ${plural(tb.hints.length, 'hint')}.</div>` : ''}${tb.retried ? `<div class="small muted">First try: ${tb.first}. The first try is what counts toward passing the unit.</div>` : ''}
     <span class="small muted">${r.ai ? 'Claude\'s grade' : 'Self-graded'}${r.overridden ? ', changed by you' : ''}</span></div></div>
-    ${checklistHtml(card, g)}${g.misconception ? `<div class="flag small"><b>Watch for:</b> ${inline(g.misconception)}</div>` : ''}
+    ${checklistHtml(card, g, tb.stage === 'scored' || tb.stage === 'final')}<div class="row"><span class="small muted">Think the grade is wrong? Mark a point as covered, remove a point that should not be there, or</span><button type="button" class="linkbtn small" data-act="card-edit" data-id="${esc(it.cardId)}">edit the rubric</button></div>${g.misconception ? `<div class="flag small"><b>Watch for:</b> ${inline(g.misconception)}</div>` : ''}
     ${offerRetry ? `<div class="added prose">${addedTag('Re-teach of the gap, added by Claude')}${paras(g.reteach)}</div><div class="row"><button type="button" class="btn primary" data-act="tb-retry">Try once more</button><button type="button" class="btn ghost" data-act="tb-skip-retry">Skip the retry</button></div>`
       : `${leechHtml(it, card)}${rateRow(it, card)}${overrideRow(it)}${itemTools(it, card)}${nextBtn(it)}`}`;
 }
@@ -138,11 +139,19 @@ async function tbGrade(it, card, retry) {
   if (!g) return false;
   tb.grade = normGrade(card, g);
   const score = L.finalScore(tb.grade.score, tb.hints.length);
+  tb.aiScore = score; tb.gradedN = tb.grade.points.length;
   if (!retry) tb.first = score;
   setRes(it, card, score, { ai: true });
   if (retry && it.res.rating === 'easy') { it.res.rating = 'good'; it.res.aiRating = 'good'; }
   tb.stage = retry ? 'final' : 'scored'; it.phase = 'graded';
   return true;
+}
+function tbRescore(it, card) {
+  const tb = it.tb, pts = tb.grade.points || [], changed = pts.some(p => p.mine) || pts.length !== tb.gradedN;
+  const score = L.finalScore(pts.length ? Math.round(100 * pts.filter(p => p.hit).length / pts.length) : 0, tb.hints.length);
+  const use = changed ? Math.max(score, num(tb.aiScore)) : num(tb.aiScore);
+  if (!tb.retried) tb.first = use;
+  setRes(it, card, use, { ai: true, overridden: changed });
 }
 function probeSay(tb) { if (Voice.on() && tb.probes[tb.pi]) Voice.speak(tb.probes[tb.pi], 'probe'); }
 
@@ -182,6 +191,12 @@ Object.assign(ACT, {
   },
   'tb-show': () => { const it = curItem(), card = curCard(); if (!it || !card) return; const tb = tbState(it, card); tb.turns.push({ role: 'learner', text: '(looked at the answer without explaining)' }); tb.shown = true; tb.stage = 'self'; it.input = ''; render(); },
   'item-redo': () => { const it = curItem(); if (!it) return; const fresh = newItem(it.cardId, it.ctx); Voice.stop(); if (it.ctx.lesson) UI.litem = fresh; else UI.item = fresh; render(); },
+  /* The learner can correct the grade: say a point was covered, or take a point out of the rubric for good. The score is worked out again from the points. */
+  'tb-point-hit': el => { const it = curItem(), card = curCard(), tb = it && it.tb, i = +el.dataset.i; if (!card || !tb || !tb.grade || !tb.grade.points[i]) return; const p = tb.grade.points[i]; if (p.hit && !p.mine) return; p.mine = !p.mine; p.hit = p.mine; tbRescore(it, card); render(); },
+  'tb-point-drop': async el => { const it = curItem(), card = curCard(), tb = it && it.tb, i = +el.dataset.i; if (!card || !tb || !tb.grade || (card.rubric || []).length <= 2 || !card.rubric[i]) return;
+    const orig = card.orig || { prompt: card.prompt, answer: card.answer, explanation: card.explanation || '', rubric: card.rubric || [], prompts: card.prompts || null };
+    try { await put('cards', it.cardId, Object.assign({}, card, { rubric: card.rubric.filter((x, k) => k !== i), orig, editedAt: Date.now() })); } catch (e) { toast('That could not be saved. Try again.', true); return; }
+    tb.grade.points.splice(i, 1); tbRescore(it, S.cards[it.cardId]); toast('Removed from this rubric. Reset to original under Edit brings it back.'); render(); },
   'tb-tick': el => { const it = curItem(); if (it && it.tb) it.tb.ticks[+el.dataset.i] = el.checked; },
   'tb-dunno': () => { const it = curItem(), card = curCard(), tb = tbState(it, card); tb.grade = { points: (card.rubric || []).map(p => ({ point: p, hit: false })), feedback: 'Here are the key points. You\'ll see this idea again tomorrow.' }; tb.first = 0; tb.stage = 'final'; tb.retried = true; it.phase = 'graded'; it.res = { score: 0, verdict: 'incorrect', rating: 'again', ai: false }; render(); },
   'tb-hint': async () => {
