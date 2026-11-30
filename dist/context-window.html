@@ -2464,7 +2464,7 @@ function sessionHtml() {
   if (s.idx < s.ids.length && UI.item) {
     const second = s.idx >= s.firstCount;
     return `<div class="reader"><div class="row between"><span class="small muted num">${esc(s.title)} · ${s.idx + 1} of ${s.ids.length}${second ? ' · second look at a miss' : ''}</span><span class="row"><button class="linkbtn small" data-act="session-back" ${s.history && s.history.length && !isBusy('commit') ? '' : 'disabled'}>← Previous</button><button class="linkbtn small" data-act="session-end">End session</button></span></div>${bar(100 * s.idx / s.ids.length)}${itemHtml(UI.item)}
-    <div class="row skiprow"><button type="button" class="btn sm ghost" data-act="session-skip">Skip for now</button>${s.mode === 'review' && !second ? '<button type="button" class="btn sm ghost" data-act="session-tomorrow">Not today</button>' : ''}<button type="button" class="linkbtn small" data-act="card-edit" data-id="${esc(UI.item.cardId)}">Edit</button><button type="button" class="linkbtn small" data-act="card-delete" data-id="${esc(UI.item.cardId)}">Delete</button></div><p class="small muted">${s.mode === 'review' && !second ? 'Skipping is not scored. Skip for now keeps the card due; Not today brings it back tomorrow.' : 'Skipping is not scored.'}</p></div>`;
+    <div class="row skiprow"><button type="button" class="btn sm ghost" data-act="session-know" ${isBusy('commit') || isBusy('item') ? 'disabled' : ''}>I know this</button><button type="button" class="btn sm ghost" data-act="session-drop">Don't want this card</button><button type="button" class="btn sm ghost" data-act="session-skip">Skip for now</button>${s.mode === 'review' && !second ? '<button type="button" class="btn sm ghost" data-act="session-tomorrow">Not today</button>' : ''}<button type="button" class="linkbtn small" data-act="card-edit" data-id="${esc(UI.item.cardId)}">Edit</button><button type="button" class="linkbtn small" data-act="card-delete" data-id="${esc(UI.item.cardId)}">Delete</button></div><p class="small muted">${s.mode === 'review' && !second ? 'I know this counts as a Good answer and schedules the card ahead. Don\'t want this card removes it from review. Skip for now keeps it due and Not today brings it back tomorrow; neither is scored.' : 'Skipping is not scored.'}</p></div>`;
   }
   s.seen = true;
   const counts = L.RATINGS.map(k => [k, s.results.filter(x => x === k).length]);
@@ -2477,6 +2477,20 @@ function sessionHtml() {
   <a class="btn" href="#${esc(s.back)}">Done</a></div></div></div>`;
 }
 Object.assign(ACT, {
+  /* "I know this": counted as a Good answer without typing anything, so the card moves on in the schedule. Previous takes it back. */
+  'session-know': async () => {
+    const it = curItem(), c = curCard(), s = S.session; if (!it || !c || !s || it.ctx.lesson || isBusy('commit')) return;
+    S.busy.commit = { label: 'Saving…', ctl: new AbortController() };
+    const done = await commitCard(it.cardId, { rating: 'good', mode: it.ctx.mode, bucket: it.ctx.bucket, kind: it.ctx.kind });
+    delete S.busy.commit; if (!done) { toast('That could not be saved. Try again.', true); render(); return; }
+    Voice.stop(); await afterItem(done);
+  },
+  /* "Don't want this card": out of review straight away; it can be restored under Progress, Reports, Deleted questions. */
+  'session-drop': async () => {
+    const it = curItem(), c = curCard(); if (!it || !c || !S.session || it.ctx.lesson) return;
+    try { await patch('cards', it.cardId, { status: 'retired', deletedAt: Date.now() }); } catch (e) { toast('That could not be saved. Try again.', true); return; }
+    toast('Removed from review. Restore it under Progress, then Reports.'); Voice.stop(); if (c.unitId) await checkUnitPass(c.unitId); await afterItem(null, { skipped: true });
+  },
   'session-skip': () => { const it = curItem(); if (!it || it.ctx.lesson || !S.session) return; Voice.stop(); return afterItem(null, { skipped: true }); },
   'session-tomorrow': async () => {
     const it = curItem(), c = curCard(), s = S.session; if (!it || !c || !s || it.ctx.lesson) return;
